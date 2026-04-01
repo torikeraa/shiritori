@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>しりとり並べ替えツール</title>
+  <style>
+    :root{
+      --bg:#070b14;
+      --bg2:#0f172a;
+      --panel:rgba(10,16,30,0.72);
+      --panel-strong:rgba(15,23,42,0.92);
+      --line:rgba(148,163,184,0.18);
+      --text:#e5eefc;
+      --muted:#94a3b8;
+      --accent:#38bdf8;
+      --accent2:#8b5cf6;
+      --success:#34d399;
+      --danger:#f43f5e;
+      --shadow:0 25px 60px rgba(2,8,23,0.55);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    html,body{min-height:100%}
+    body{
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Hiragino Kaku Gothic ProN",Meiryo,Arial,sans-serif;
+      margin:0;
+      padding:32px 18px 60px;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(56,189,248,0.22), transparent 28%),
+        radial-gradient(circle at top right, rgba(139,92,246,0.22), transparent 24%),
+        radial-gradient(circle at bottom center, rgba(16,185,129,0.12), transparent 30%),
+        linear-gradient(145deg, #020617 0%, #081120 42%, #0b1220 100%);
+      letter-spacing:.02em;
+    }
+    body::before,
+    body::after{
+      content:"";
+      position:fixed;
+      inset:auto;
+      width:320px;
+      height:320px;
+      border-radius:999px;
+      filter:blur(70px);
+      opacity:.45;
+      pointer-events:none;
+      z-index:0;
+    }
+    body::before{top:-80px;left:-60px;background:rgba(56,189,248,0.24)}
+    body::after{right:-80px;bottom:-100px;background:rgba(139,92,246,0.24)}
+    .container{
+      position:relative;
+      z-index:1;
+      max-width:1080px;
+      margin:0 auto;
+      padding:30px;
+      border-radius:32px;
+      background:linear-gradient(180deg, rgba(15,23,42,0.88), rgba(8,15,29,0.84));
+      border:1px solid rgba(148,163,184,0.16);
+      box-shadow:var(--shadow), inset 0 1px 0 rgba(255,255,255,0.05);
+      backdrop-filter:blur(18px);
+      overflow:hidden;
+    }
+    .container::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(130deg, rgba(56,189,248,0.1), transparent 28%, transparent 62%, rgba(139,92,246,0.12));
+      pointer-events:none;
+    }
+    h1{
+      margin:0 0 12px;
+      font-size:clamp(28px, 4vw, 42px);
+      line-height:1.05;
+      font-weight:900;
+      letter-spacing:.04em;
+      text-shadow:0 0 22px rgba(56,189,248,0.2);
+    }
+    h1::after{
+      content:"SORT / CHAIN / BUILD";
+      display:block;
+      margin-top:8px;
+      font-size:12px;
+      letter-spacing:.38em;
+      color:rgba(148,163,184,0.78);
+      font-weight:700;
+    }
+    .small{
+      margin:0 0 20px;
+      font-size:14px;
+      line-height:1.8;
+      color:#c7d2fe;
+    }
+    .small code{
+      background:rgba(15,23,42,0.9);
+      border:1px solid rgba(148,163,184,0.18);
+      color:#7dd3fc;
+      padding:2px 8px;
+      border-radius:999px;
+      font-size:.95em;
+    }
+    textarea{
+      width:100%;
+      min-height:220px;
+      padding:20px 22px;
+      border-radius:24px;
+      border:1px solid rgba(125,211,252,0.18);
+      background:linear-gradient(180deg, rgba(2,6,23,0.72), rgba(15,23,42,0.94));
+      color:#eff6ff;
+      font-size:15px;
+      line-height:1.8;
+      resize:vertical;
+      outline:none;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.04), 0 12px 35px rgba(2,8,23,0.28);
+      transition:border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+    }
+    textarea::placeholder{color:rgba(148,163,184,0.8)}
+    textarea:focus{
+      border-color:rgba(56,189,248,0.55);
+      box-shadow:0 0 0 4px rgba(56,189,248,0.12), inset 0 1px 0 rgba(255,255,255,0.06), 0 20px 45px rgba(14,165,233,0.15);
+    }
+    .controls{
+      display:grid;
+      grid-template-columns:1.2fr .8fr;
+      gap:18px;
+      margin-top:18px;
+      align-items:start;
+    }
+    .controls::before,
+    .controls::after{content:none}
+    .controls .col,
+    .controls > div,
+    .controls > label{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      min-height:58px;
+      padding:14px 16px;
+      border-radius:20px;
+      background:rgba(15,23,42,0.72);
+      border:1px solid rgba(148,163,184,0.12);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.03);
+      color:#e2e8f0;
+    }
+    .controls > div{
+      grid-column:1 / -1;
+      justify-content:flex-end;
+      flex-wrap:wrap;
+      gap:12px;
+      background:transparent;
+      border:none;
+      box-shadow:none;
+      padding:0;
+      min-height:auto;
+    }
+    input[type="checkbox"]{
+      width:19px;
+      height:19px;
+      accent-color:#38bdf8;
+      cursor:pointer;
+      flex:0 0 auto;
+    }
+    input[type="number"]{
+      width:130px !important;
+      margin-left:auto !important;
+      border-radius:14px;
+      border:1px solid rgba(148,163,184,0.18);
+      background:rgba(2,6,23,0.7);
+      color:#f8fafc;
+      padding:10px 12px;
+      font-size:14px;
+      outline:none;
+    }
+    input[type="number"]:focus{border-color:rgba(56,189,248,0.5); box-shadow:0 0 0 4px rgba(56,189,248,0.12)}
+    button{
+      position:relative;
+      overflow:hidden;
+      border:none;
+      cursor:pointer;
+      border-radius:16px;
+      padding:12px 18px;
+      font-weight:800;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color:white;
+      background:linear-gradient(135deg, #0ea5e9, #7c3aed);
+      box-shadow:0 14px 30px rgba(14,165,233,0.24), inset 0 1px 0 rgba(255,255,255,0.2);
+      transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+    }
+    button:hover{transform:translateY(-2px);filter:saturate(1.08);box-shadow:0 18px 38px rgba(124,58,237,0.3)}
+    button:active{transform:translateY(0)}
+    button::before{
+      content:"";
+      position:absolute;
+      inset:-120% auto auto -40%;
+      width:55%;
+      height:320%;
+      transform:rotate(22deg);
+      background:linear-gradient(90deg, transparent, rgba(255,255,255,0.26), transparent);
+      transition:transform .5s ease;
+    }
+    button:hover::before{transform:translateX(210px) rotate(22deg)}
+    #clear{background:linear-gradient(135deg, #334155, #0f172a) !important}
+    #downloadBtn{background:linear-gradient(135deg, #10b981, #06b6d4) !important}
+    .download{margin-left:0}
+    .meta{
+      margin-top:18px;
+      padding:14px 16px;
+      border-radius:18px;
+      border:1px solid rgba(52,211,153,0.18);
+      background:linear-gradient(180deg, rgba(6,78,59,0.22), rgba(15,23,42,0.6));
+      color:#bbf7d0;
+      font-size:13px;
+      letter-spacing:.04em;
+    }
+    .results{
+      position:relative;
+      margin-top:14px;
+      min-height:180px;
+      padding:22px;
+      border-radius:24px;
+      border:1px solid rgba(148,163,184,0.14);
+      background:
+        linear-gradient(180deg, rgba(2,6,23,0.82), rgba(15,23,42,0.96)),
+        linear-gradient(90deg, rgba(56,189,248,0.06), transparent 35%, rgba(139,92,246,0.06));
+      white-space:pre-wrap;
+      font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+      font-size:14px;
+      line-height:1.85;
+      color:#dbeafe;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,0.04), 0 18px 38px rgba(2,8,23,0.32);
+      overflow:auto;
+    }
+    .results::before{
+      content:"RESULT";
+      position:absolute;
+      top:12px;
+      right:16px;
+      font-size:11px;
+      letter-spacing:.28em;
+      color:rgba(148,163,184,0.55);
+      font-weight:800;
+    }
+    @media (max-width: 820px){
+      body{padding:18px 12px 32px}
+      .container{padding:20px 16px 18px;border-radius:24px}
+      .controls{grid-template-columns:1fr}
+      .controls > div{justify-content:stretch}
+      .controls > div button{flex:1 1 100%}
+      textarea{min-height:180px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>しりとり並べ替えツール</h1>
+    <p class="small">改行区切りで項目を入力します。項目内をスラッシュ「/」で区切ると、その中のどれか1つを選んで並べます。<br>スラッシュ内に <code>(null)</code> を含めると、その行を「使わない」選択肢にもなります。</p>
+
+    <textarea id="words" placeholder="例:
+りんご
+ごりら
+らっぱ/ぱせり/(null)"></textarea>
+
+    <div class="controls">
+      <label class="col"><input type="checkbox" id="toHiragana" checked> カタカナをひらがなに変換</label>
+      <label class="col"><input type="checkbox" id="normalizeSmall" checked> 小書き文字(ゃゅょっ)を拡大</label>
+      <label class="col"><input type="checkbox" id="ignoreVoiced"> 濁音・半濁音を無視して繋げる（が→か、ぱ→は など）</label>
+      <label class="col small">最大出力数: <input type="number" id="maxResults" value="10000" min="1" style="width:120px; margin-left:6px"></label>
+      <div style="margin-top:8px">
+        <button id="clear" style="background:#6b7280">クリア</button>
+        <button id="downloadBtn" class="download" style="margin-left:8px;display:none;background:#10b981">結果をダウンロード</button>
+      </div>
+    </div>
+
+    <div class="meta" id="meta"></div>
+    <div class="results" id="results"></div>
+  </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+  function toHiraganaChar(ch){ const code=ch.charCodeAt(0); if(code>=0x30A1 && code<=0x30F6) return String.fromCharCode(code-0x60); return ch; }
+  const smallMap = {'ぁ':'あ','ぃ':'い','ぅ':'う','ぇ':'え','ぉ':'お','ゃ':'や','ゅ':'ゆ','ょ':'よ','っ':'つ','ゎ':'わ'};
+  const voicedMap = {'が':'か','ぎ':'き','ぐ':'く','げ':'け','ご':'こ','ざ':'さ','じ':'し','ず':'す','ぜ':'せ','ぞ':'そ','だ':'た','ぢ':'ち','づ':'つ','で':'て','ど':'と','ば':'は','び':'ひ','ぶ':'ふ','べ':'へ','ぼ':'ほ','ぱ':'は','ぴ':'ひ','ぷ':'ふ','ぺ':'へ','ぽ':'ほ'};
+
+  function normalizeForEdge(s, opts){
+    if(!s) return '';
+    let t = String(s).trim();
+    if(opts.toHiragana){ t = Array.from(t).map(c=> toHiraganaChar(c)).join(''); }
+    if(opts.normalizeSmall){ t = Array.from(t).map(c=> smallMap[c] || c).join(''); }
+    if(opts.ignoreVoiced){ t = Array.from(t).map(c=> voicedMap[c] || c).join(''); }
+    return t;
+  }
+
+  function firstCharOf(s, opts){ const t = normalizeForEdge(s, opts); for(const ch of Array.from(t)){ if(ch!=='ー' && ch.trim()!=='') return ch; } return ''; }
+  function lastCharOf(s, opts){ const t = normalizeForEdge(s, opts); const arr = Array.from(t); for(let i=arr.length-1;i>=0;i--){ const ch=arr[i]; if(ch!=='ー' && ch.trim()!=='') return ch; } return ''; }
+
+  function parseItems(raw){ return String(raw).split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(line=>line.split('/').map(s=>s.trim()).filter(Boolean)); }
+
+  // ★ null対応を組み込んだ expandAlternatives
+  function expandAlternatives(items){
+    let res=[[]];
+    for(const it of items){
+      const hasNull = it.some(s => s.replace(/\s+/g,'').toLowerCase()==='(null)');
+      const options = it.filter(s => s.replace(/\s+/g,'').toLowerCase()!=='(null)');
+      const next=[];
+      for(const prefix of res){
+        if(hasNull) next.push([...prefix]); // スキップ分岐
+        for(const a of options) next.push([...prefix,a]);
+      }
+      res=next;
+    }
+    return res.filter(set => set.length>0);
+  }
+
+  function findSequencesForSet(set, opts, limitRemaining){
+    const n=set.length; const used=new Array(n).fill(false); const out=[];
+    function dfs(path){
+      if(out.length>=limitRemaining) return;
+      if(path.length===n){ out.push(path.join(' → ')); return; }
+      if(path.length===0){ for(let i=0;i<n;i++){ used[i]=true; dfs([set[i]]); used[i]=false; if(out.length>=limitRemaining) return; } }
+      else{
+        const last = lastCharOf(path[path.length-1], opts);
+        for(let i=0;i<n;i++){
+          if(used[i]) continue;
+          const f = firstCharOf(set[i], opts);
+          if(!f || !last || f===last){ used[i]=true; dfs([...path,set[i]]); used[i]=false; if(out.length>=limitRemaining) return; }
+        }
+      }
+    }
+    dfs([]);
+    return out;
+  }
+
+  function updateResults(){
+    try{
+      const raw = document.getElementById('words').value||'';
+      const items = parseItems(raw);
+      const opts={
+        toHiragana: !!document.getElementById('toHiragana')?.checked,
+        normalizeSmall: !!document.getElementById('normalizeSmall')?.checked,
+        ignoreVoiced: !!document.getElementById('ignoreVoiced')?.checked
+      };
+      const limit = Math.max(1, parseInt(document.getElementById('maxResults')?.value,10)||10000);
+      if(items.length===0){ document.getElementById('results').textContent=''; document.getElementById('meta').textContent=''; document.getElementById('downloadBtn').style.display='none'; return; }
+      const sets = expandAlternatives(items);
+      const results=[];
+      for(const set of sets){ const remaining=limit+1-results.length; if(remaining<=0) break; const seqs=findSequencesForSet(set,opts,remaining); for(const s of seqs){ results.push(s); if(results.length>=limit+1) break; } }
+      const limited = results.slice(0, limit);
+      document.getElementById('results').textContent = limited.length? limited.join('\n\n'):'（結果なし）';
+      document.getElementById('meta').textContent = `見つかった並べ方: ${results.length}` + (results.length>limit? '（上限に達しました。表示は一部です）':'');
+
+      const dlBtn = document.getElementById('downloadBtn');
+      if(limited.length>0){ dlBtn.style.display='inline-block'; const blob=new Blob([limited.join('\n')],{type:'text/plain;charset=utf-8'}); const url=URL.createObjectURL(blob); const prev=dlBtn.dataset.url; if(prev) URL.revokeObjectURL(prev); dlBtn.dataset.url=url; }
+      else{ dlBtn.style.display='none'; if(dlBtn.dataset.url){ URL.revokeObjectURL(dlBtn.dataset.url); delete dlBtn.dataset.url; } }
+    }catch(e){ console.error(e); document.getElementById('meta').textContent='エラー:'+String(e); }
+  }
+
+  const wordsEl=document.getElementById('words'); if(wordsEl) wordsEl.addEventListener('input',()=>setTimeout(updateResults,150));
+  ['toHiragana','normalizeSmall','ignoreVoiced','maxResults','limit'].forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener('change',()=>setTimeout(updateResults,150)); if(el) el.addEventListener('input',()=>setTimeout(updateResults,150)); });
+  document.getElementById('clear')?.addEventListener('click',()=>{ document.getElementById('words').value=''; updateResults(); });
+  const downloadBtn=document.getElementById('downloadBtn'); if(downloadBtn){ downloadBtn.addEventListener('click',function(){ const url=this.dataset.url; if(!url) return; const a=document.createElement('a'); a.href=url; a.download='shiritori_results.txt'; document.body.appendChild(a); a.click(); a.remove(); }); }
+  updateResults();
+});
+</script>
+</body>
+</html>
